@@ -1,22 +1,28 @@
 import sys
+import os
+import json
+from pathlib import Path
 from PyQt6 import uic
-from PyQt6.QtGui import QPixmap
+from PyQt6.QtGui import QPixmap, QStandardItem, QStandardItemModel
 from PyQt6.QtCore import QUrl, QEvent, Qt
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer, QMediaMetaData
-from PyQt6.QtWidgets import QApplication, QMainWindow, QPushButton, QVBoxLayout, QWidget, QFileDialog, QStyle, QGraphicsScene
+from PyQt6.QtWidgets import QApplication, QMainWindow, QPushButton, QVBoxLayout, QWidget, QFileDialog, QStyle, QGraphicsScene, QListView, QInputDialog, QMessageBox
 
 
 # what i did:
-# alr so here is everything i made so far as of 12/15/2026:
+# alr so here is everything i made so far as of 12/16/2026:
 # 1. I made the UI with qt designer
 # 2. I used qt multi media to import audio (with embedded meta data such as images)
+# 3. all the buttons work now
+# 4. I added playlist functionality
+# 5. I added loop functionality
 # what i need to do:
-# 1. make a playlist system
-# 2. make all the buttons work
-# 3. give it better UI
-# 4. Add a sorta transparent playing thing
-# 5. maybe even add a music visualizer? (idk if possible in qt but I AM LEARNING!!!!!)
-# 6. Make sorta "scan pc for music" option that shows all the music on your pc
+# 1. give it better UI
+# 2. Add a sorta transparent playing thing
+# 3. maybe even add a music visualizer? (idk if possible in qt but I AM LEARNING!!!!!)
+# 4. Make sorta "scan pc for music" option that shows all the music on your pc
+
+appdata_dir = Path(os.getenv("APPDATA")) / "JaronaPlayer"
 
 def time_to_ms(time_str: str) -> int:
     # Normalize comma to dot just in case
@@ -34,20 +40,40 @@ def time_to_ms(time_str: str) -> int:
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
+        appdata_dir.mkdir(parents=True, exist_ok=True)
+        self.PLAYLIST = appdata_dir / "config.json"
+        self.playlists = {} # alr so the idea here that i got is that I am gonna make it save a dictionary with arrays inside of it and the arrays will have the paths to the songs
+        self.current_playlist = []
+        self.loaded_playlist = ""
         uic.loadUi("lyrical.ui", self)
         self.lyrics = []
         self.atEND = True
+        self.loop_ = False
         self.last_moved = 0
         self.O.clicked.connect(self.OPEN)
+        self.ADD.clicked.connect(self.add)
         self.E.clicked.connect(self.CLOSE)
         self.BB.clicked.connect(self.repeat)
         self.OC.clicked.connect(self.STARTSTOP)
         self.L.clicked.connect(self.LYRICS)
+        self.SAVE_2.clicked.connect(self.SAVELIST)
+        self.RALY.clicked.connect(self.NEWPLAYLIST)
+        self.CLEAR.clicked.connect(self.CLEARLIST)
+        self.model = QStandardItemModel()
+        self.MUSIC.setModel(self.model)
+        self.MUSIC.clicked.connect(self.playlist_clicked)
+        if self.PLAYLIST.exists():
+            with self.PLAYLIST.open("r", encoding="utf-8") as f:
+                self.playlists = json.load(f)
+        self.LOAD_2.clicked.connect(self.LOADPLAYLISTS)
         self.text.verticalScrollBar().valueChanged.connect(self.slide)
         self.IMAGE.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.IMAGE.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.scene = QGraphicsScene(self)
         self.IMAGE.setScene(self.scene)
+        self.L_2.clicked.connect(self.BACK)
+        self.R.clicked.connect(self.FRONT)
+        self.LOOP.toggled.connect(self.LOOPTOGGLE)
         self.player = QMediaPlayer()
         self.audio_output = QAudioOutput()
         self.player.setAudioOutput(self.audio_output)
@@ -55,6 +81,7 @@ class MainWindow(QMainWindow):
         self.player.durationChanged.connect(self.dur)
         self.player.positionChanged.connect(self.pos)
         self.player.metaDataChanged.connect(self.check_cover_art)
+        self.player.mediaStatusChanged.connect(self.DONE)
         self.Progress.sliderMoved.connect(self.seek)
         self.Progress.installEventFilter(self)
 
@@ -154,7 +181,114 @@ class MainWindow(QMainWindow):
             pixmap = QPixmap.fromImage(image)
             item = self.scene.addPixmap(pixmap)
             self.IMAGE.fitInView(item, Qt.AspectRatioMode.KeepAspectRatio)
-                    
+    def add(self):
+        file_path, _ = QFileDialog.getOpenFileName(
+                    self,
+                    "Select Audio File",
+                    "",
+                    "Audio Files (*.mp3 *.wav *.ogg *.flac *.m4a);;All Files (*)"
+                )
+        if file_path:
+            self.current_playlist.append(file_path)
+            item = QStandardItem(Path(file_path).stem)
+            item.setEditable(False)
+            item.setData(file_path, Qt.ItemDataRole.UserRole)
+            self.model.appendRow(item)
+    def playlist_clicked(self, index):
+        item = self.model.itemFromIndex(index)
+        self.player.setSource(QUrl.fromLocalFile(item.data(Qt.ItemDataRole.UserRole)))
+        self.player.play()
+    def SAVELIST(self):
+        if len(self.current_playlist) > 0:
+            name, ok = QInputDialog.getText(
+                self,
+                "NAME OF PLAYLIST",
+                "TYPE:"
+            )
+            if ok and name:
+                stripped = name.strip()
+                self.playlists[stripped] = self.current_playlist
+                with self.PLAYLIST.open("w", encoding="utf-8") as f:
+                    json.dump(self.playlists, f, indent=4)
+        else:
+            QMessageBox.information(self, "NO MUSIC FOUND", "ADD MUSIC TO THE PLAYLIST THEN SAVE")
+    def load_playlist(self, playlist_name: str):
+        if playlist_name in self.playlists:
+            self.model.clear()
+            self.current_playlist = list(self.playlists[playlist_name])
+            for file_path in self.current_playlist:
+                item = QStandardItem(Path(file_path).stem)
+                item.setEditable(False)
+                item.setData(file_path, Qt.ItemDataRole.UserRole)
+                self.model.appendRow(item)
+    def LOADPLAYLISTS(self):
+        if self.playlists:
+            names = list(self.playlists.keys())
+            choice, ok = QInputDialog.getItem(
+                self,
+                "Choose a saved playlist",
+                "Choose a playlist",
+                names,
+                0,
+                False
+            )
+            if choice and ok:
+                self.load_playlist(choice)
+                self.loaded_playlist = choice
+    def CLEARLIST(self):
+        res = QMessageBox.question(
+            self,
+            "You sure you wanna delete this list?",
+            "Delete?"
+        )
+        match res:
+            case QMessageBox.StandardButton.Yes:
+                self.current_playlist.clear()
+                self.model.clear()
+                if self.loaded_playlist:
+                    del self.playlists[self.loaded_playlist]
+                    self.loaded_playlist = ""
+                    with self.PLAYLIST.open("w", encoding="utf-8") as f:
+                        json.dump(self.playlists, f, indent=4)
+    def NEWPLAYLIST(self):
+        self.current_playlist.clear()
+        self.model.clear()
+        self.loaded_playlist = ""
+    def BACK(self):
+        if self.player.position > 1000:
+            self.player.setPosition(0)
+        else:
+            index = self.MUSIC.currentIndex().row()-1
+            if index > -1:
+                item = self.model.item(index)
+                self.player.setSource(QUrl.fromLocalFile(item.data(Qt.ItemDataRole.UserRole)))
+                self.MUSIC.setCurrentIndex(self.model.indexFromItem(item))
+                self.player.play()
+            else:
+                self.player.setPosition(0)
+    def FRONT(self):
+        index = self.MUSIC.currentIndex().row()+1
+        if index > 0:
+            item = self.model.item(index)
+            self.MUSIC.setCurrentIndex(self.model.indexFromItem(item))
+            self.player.setSource(QUrl.fromLocalFile(item.data(Qt.ItemDataRole.UserRole)))
+            self.player.play()
+        else:
+            self.player.stop()
+    def LOOPTOGGLE(self, crnt):
+        self.loop_ = crnt
+    def DONE(self, status):
+        if status == QMediaPlayer.MediaStatus.EndOfMedia:
+            if self.loop_:
+                self.player.setPosition(0)
+                self.player.play()
+            else:
+                self.FRONT()
+
+
+            
+
+
 
 
 
