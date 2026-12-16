@@ -259,7 +259,7 @@ class MainWindow(QMainWindow):
         self.model.clear()
         self.loaded_playlist = ""
     def BACK(self):
-        if self.player.position > 1000:
+        if self.player.position() > 1000:
             self.player.setPosition(0)
         else:
             index = self.MUSIC.currentIndex().row()-1
