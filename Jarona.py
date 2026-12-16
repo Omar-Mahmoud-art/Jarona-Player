@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import QApplication, QMainWindow, QPushButton, QVBoxLayout,
 # 3. give it better UI
 # 4. Add a sorta transparent playing thing
 # 5. maybe even add a music visualizer? (idk if possible in qt but I AM LEARNING!!!!!)
+# 6. Make sorta "scan pc for music" option that shows all the music on your pc
 
 def time_to_ms(time_str: str) -> int:
     # Normalize comma to dot just in case
