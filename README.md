@@ -1,5 +1,6 @@
 A simple music player sorta project I am making to learn QT
 The entire purpose of doing it extends beyond simply learning QT and closer to trying to stop using AI overall to code.
+I also started to like making this a project a bit too (it is becoming less "I WANT TO LEARN QT" and more "I want to make this more finished")
 I will try to update it daily but idk if possible with my current schedule (school comes first after all).
 # WHAT I DID SO FAR
 1. A ui made with QT designer (it is hella good idk why people don't use it)
