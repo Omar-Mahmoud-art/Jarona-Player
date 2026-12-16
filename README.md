@@ -9,4 +9,5 @@ I will try to update it daily but idk if possible with my current schedule (scho
 2. Make sorta "scan pc for music" option that shows all the music on your pc
 3. Make better ui
 4. make the background transparent (when no in focus but keep the lyrics showing to like give it a sorta "you can focus on what you are doing i am only here" vibe)
-5. idk what else to add but i am adding more stuff to this list as we speak.
+5. maybe even add a music visualizer? (idk if possible in qt but I AM LEARNING!!!!!)
+6. idk what else to add but i am adding more stuff to this list as we speak.
