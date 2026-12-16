@@ -4,7 +4,7 @@ I also started to like making this a project a bit too (it is becoming less "I W
 I will try to update it daily but idk if possible with my current schedule (school comes first after all).
 # WHAT I DID SO FAR
 1. A ui made with QT designer (it is hella good idk why people don't use it)
-2. the ability to play music and even upload srt files for lyrics (i am planning to add more functionality to that and make it use not just srt but vtt and txt too
+2. the ability to play music and even upload srt files for lyrics (i am planning to add more functionality to that and make it use not just srt but vtt and txt too)
 3. Make a playlist that can be saved
 # WHAT I NEED TO DO
 1. Make sorta "scan pc for music" option that shows all the music on your pc
