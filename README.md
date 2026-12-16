@@ -5,7 +5,7 @@ I will try to update it daily but idk if possible with my current schedule (scho
 # WHAT I DID SO FAR
 1. A ui made with QT designer (it is hella good idk why people don't use it)
 2. the ability to play music and even upload srt files for lyrics (i am planning to add more functionality to that and make it use not just srt but vtt and txt too
-3. Make a playlist that can be saved (they are already uploadable but they give errors)).
+3. Make a playlist that can be saved
 # WHAT I NEED TO DO
 1. Make sorta "scan pc for music" option that shows all the music on your pc
 2. Make better ui
