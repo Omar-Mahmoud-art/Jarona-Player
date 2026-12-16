@@ -22,6 +22,10 @@ from PyQt6.QtWidgets import QApplication, QMainWindow, QPushButton, QVBoxLayout,
 # 3. maybe even add a music visualizer? (idk if possible in qt but I AM LEARNING!!!!!)
 # 4. Make sorta "scan pc for music" option that shows all the music on your pc
 
+def resource_path(relative_path: str) -> str:
+    base_path = getattr(sys, "_MEIPASS", os.path.abspath("."))
+    return os.path.join(base_path, relative_path)
+
 appdata_dir = Path(os.getenv("APPDATA")) / "JaronaPlayer"
 
 def time_to_ms(time_str: str) -> int:
@@ -45,7 +49,7 @@ class MainWindow(QMainWindow):
         self.playlists = {} # alr so the idea here that i got is that I am gonna make it save a dictionary with arrays inside of it and the arrays will have the paths to the songs
         self.current_playlist = []
         self.loaded_playlist = ""
-        uic.loadUi("lyrical.ui", self)
+        uic.loadUi(resource_path("lyrical.ui"), self)
         self.lyrics = []
         self.atEND = True
         self.loop_ = False
