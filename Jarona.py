@@ -1,26 +1,29 @@
 import sys
 import os
+import random
 import json
 from pathlib import Path
 from PyQt6 import uic
-from PyQt6.QtGui import QPixmap, QStandardItem, QStandardItemModel
-from PyQt6.QtCore import QUrl, QEvent, Qt
-from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer, QMediaMetaData
+from PyQt6.QtGui import QPixmap, QStandardItem, QStandardItemModel, QPainter, QColor
+from PyQt6.QtCore import QUrl, QEvent, Qt, QThread, pyqtSignal
+from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer, QMediaMetaData, QAudioBufferOutput
 from PyQt6.QtWidgets import QApplication, QMainWindow, QPushButton, QVBoxLayout, QWidget, QFileDialog, QStyle, QGraphicsScene, QListView, QInputDialog, QMessageBox
 
 
 # what i did:
-# alr so here is everything i made so far as of 12/16/2026:
+# alr so here is everything i made so far as of 12/17/2026:
 # 1. I made the UI with qt designer
 # 2. I used qt multi media to import audio (with embedded meta data such as images)
 # 3. all the buttons work now
 # 4. I added playlist functionality
 # 5. I added loop functionality
+# 6. Make sorta "scan pc for music" option that shows all the music on your pc
+# 7. add a volume option (shoulda done that since the beginning)
+# 8. add a shuffle button
 # what i need to do:
 # 1. give it better UI
 # 2. Add a sorta transparent playing thing
 # 3. maybe even add a music visualizer? (idk if possible in qt but I AM LEARNING!!!!!)
-# 4. Make sorta "scan pc for music" option that shows all the music on your pc
 
 def resource_path(relative_path: str) -> str:
     base_path = getattr(sys, "_MEIPASS", os.path.abspath("."))
@@ -40,6 +43,28 @@ def time_to_ms(time_str: str) -> int:
         + int(sec) * 1_000
         + int(ms.ljust(3, "0")[:3])
     )
+
+def ms_to_time(ms: int) -> str:
+    total_seconds = ms // 1000
+    minutes = total_seconds // 60
+    seconds = total_seconds % 60
+    return f"{minutes}:{seconds:02d}"
+
+
+# first time trying out Qthreads (will probably not work the first time)
+
+class scan(QThread):
+    song = pyqtSignal(str) # why th does it have gdscript signals
+    done = pyqtSignal()
+    def __init__(self, directory):
+        super().__init__()
+        self.dir = directory
+    def run(self):
+        for root, _, files in os.walk(self.dir):
+            for f in files:
+                if Path(f).suffix.lower() in [".mp3", ".wav", ".ogg"]:
+                    self.song.emit(os.path.join(root,f))
+        self.done.emit()
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -63,6 +88,7 @@ class MainWindow(QMainWindow):
         self.SAVE_2.clicked.connect(self.SAVELIST)
         self.RALY.clicked.connect(self.NEWPLAYLIST)
         self.CLEAR.clicked.connect(self.CLEARLIST)
+        self.rescan.clicked.connect(self.scan)
         self.model = QStandardItemModel()
         self.MUSIC.setModel(self.model)
         self.MUSIC.clicked.connect(self.playlist_clicked)
@@ -88,16 +114,33 @@ class MainWindow(QMainWindow):
         self.player.mediaStatusChanged.connect(self.DONE)
         self.Progress.sliderMoved.connect(self.seek)
         self.Progress.installEventFilter(self)
+        self.SHUFFLE.clicked.connect(self.shuff)
+        self.AUDIOS.sliderMoved.connect(self.seekAUD)
+        self.scan()
+
+
+    def scan(self):
+        self.current_playlist.clear()
+        self.model.clear()
+        self.scanny = scan(Path.home() / "Music") # I used to make it do the entire pc but god did that cause ti to get flooded by unnecessary bs
+        self.scanny.song.connect(self.song_found)
+        self.scanny.start()
+
+    def song_found(self, pth):
+        self.current_playlist.append(pth)
+        item = QStandardItem(Path(pth).stem)
+        item.setEditable(False)
+        item.setData(pth, Qt.ItemDataRole.UserRole)
+        self.model.appendRow(item)
 
     def OPEN(self):
         file_path, _ = QFileDialog.getOpenFileName(
             self,
             "Select Audio File",
-            "",  # Starting directory ("" opens the default/last used folder)
+            "",
             "Audio Files (*.mp3 *.wav *.ogg *.flac *.m4a);;All Files (*)"
         )
 
-        # Check if the user actually selected a file (didn't click Cancel)
         if file_path:
             self.player.setSource(QUrl.fromLocalFile(file_path))
             self.player.play()
@@ -106,6 +149,7 @@ class MainWindow(QMainWindow):
         sys.exit(app.exec())
     def pos(self,pos):
         if self.player.isPlaying():
+            self.current.setText(ms_to_time(pos))
             if not self.Progress.isSliderDown():
                 self.Progress.setValue(pos)
             for lines in self.lyrics:
@@ -132,6 +176,7 @@ class MainWindow(QMainWindow):
         
     def dur(self,dur):
         self.Progress.setRange(0, dur)
+        self.end.setText(ms_to_time(dur))
     def seek(self,pos):
         self.player.setPosition(pos)
     def eventFilter(self, obj, e):
@@ -182,22 +227,24 @@ class MainWindow(QMainWindow):
         meta = self.player.metaData()
         image = meta.value(QMediaMetaData.Key.CoverArtImage) or meta.value(QMediaMetaData.Key.ThumbnailImage)
         if image and not image.isNull():
+            self.scene.clear()
             pixmap = QPixmap.fromImage(image)
             item = self.scene.addPixmap(pixmap)
             self.IMAGE.fitInView(item, Qt.AspectRatioMode.KeepAspectRatio)
     def add(self):
-        file_path, _ = QFileDialog.getOpenFileName(
+        file_paths, _ = QFileDialog.getOpenFileNames(
                     self,
                     "Select Audio File",
                     "",
                     "Audio Files (*.mp3 *.wav *.ogg *.flac *.m4a);;All Files (*)"
                 )
-        if file_path:
-            self.current_playlist.append(file_path)
-            item = QStandardItem(Path(file_path).stem)
-            item.setEditable(False)
-            item.setData(file_path, Qt.ItemDataRole.UserRole)
-            self.model.appendRow(item)
+        for path in file_paths:
+            if path:
+                self.current_playlist.append(path)
+                item = QStandardItem(Path(path).stem)
+                item.setEditable(False)
+                item.setData(path, Qt.ItemDataRole.UserRole)
+                self.model.appendRow(item)
     def playlist_clicked(self, index):
         item = self.model.itemFromIndex(index)
         self.player.setSource(QUrl.fromLocalFile(item.data(Qt.ItemDataRole.UserRole)))
@@ -272,7 +319,7 @@ class MainWindow(QMainWindow):
                 self.player.setPosition(0)
     def FRONT(self):
         index = self.MUSIC.currentIndex().row()+1
-        if index > 0:
+        if 0 <= index < self.model.rowCount():
             item = self.model.item(index)
             self.MUSIC.setCurrentIndex(self.model.indexFromItem(item))
             self.player.setSource(QUrl.fromLocalFile(item.data(Qt.ItemDataRole.UserRole)))
@@ -288,9 +335,19 @@ class MainWindow(QMainWindow):
                 self.player.play()
             else:
                 self.FRONT()
-
-
-            
+    def shuff(self):
+        if self.current_playlist:
+            random.shuffle(self.current_playlist)
+            self.model.clear()
+            for path in self.current_playlist:
+                item = QStandardItem(Path(path).stem)
+                item.setEditable(False)
+                item.setData(path, Qt.ItemDataRole.UserRole)
+                self.model.appendRow(item)
+    def seekAUD(self,pos):
+        percentage = int((pos/self.AUDIOS.maximum())*100)
+        self.audio_output.setVolume(percentage/100)
+        self.AUDIOP.setText(str(percentage) + "%")
 
 
 
