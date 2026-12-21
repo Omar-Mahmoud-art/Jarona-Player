@@ -1,11 +1,11 @@
 ![JARONA](https://i.postimg.cc/HL68fvFn/JARONA.jpg)
 # JARONA PLAYER
 A simple music player project I made mostly to learn QT
-###### (yes i am a deltarune fan)
+> (yes i am a deltarune fan)
 ## WHAT DOES IT OFFER
-1. A ui made with QT designer (it is hella good idk why people don't use it)
+1. A ui made with **QT designer** (it is hella good idk why people don't use it)
 2. the ability to play music and even upload lyrics
-3. the ability to download music from youtube and soundcloud and probably way more (haven't tested)
+3. the ability to download music from youtube and soundcloud and probably way more *(haven't tested)*
 ![Screenshot-2026-12-21-002707.png](https://i.postimg.cc/d0Y9qfW1/Screenshot-2026-12-21-002707.png)
 4. Auto lyrics selection and lyrical mode (which i am proud of)
 5. Simple to use UI
@@ -19,8 +19,49 @@ A simple music player project I made mostly to learn QT
 - open JaronaPlayer.exe
 - Enjoy
 
+## How it was made?
+- So, I used python with PyQT6 for the main windows and UI
+- and I also used yt dlp (with its own ffmpeg feature) to get stream links and download music along with their subtitles/lyrics online
+- not to mention the default python libraries (such as sys, os, urllib, html, and so on)
+- I made it with visual studio code
+- I also made the ui with QT designer
+> QT DESIGNER >>>> MANUAL PYQT *or at least i think so i didn't try manual pyqt lol*
+- The entire project took about 4 days of work *(technically a week with 2 days off)*
+
+## Download?
+- in the releases Page
+- **"Final Demo"** it is called
+- Download the **jaronaplayer.exe** file
+- After it downloads open it
+- I am pretty sure you don't have to install anything else
+
+## If you wanna build it form scratch
+- You must have [python](https://www.python.org/downloads/) installed (idk if a specific version is required but i built it with python 3.15.2)
+- You also should install pyqt6 and yt-dlp
+```
+pip install PyQt6 yt-dlp
+```
+- You should also install ffmpeg (the exe packages it but since you are building from source then you have to install it)
+```
+winget install Gyan.FFmpeg
+```
+- Copy ffmpeg.exe and ffprobe.exe from its directory to the code directory
+- Install pyinstaller
+```
+pip install pyinstaller
+```
+- Build with this command:
+```
+pyinstaller --onefile --name "JaronaPlayer" --icon=JARONA.ico --add-data "lyrical.ui;." --add-data "LYRICS.ui;." --add-data "OPEN.ui;." --add-data "JARONA.png;." --add-binary "ffmpeg.exe;." --add-binary "ffprobe.exe;." --collect-all yt_dlp jarona.py            
+```
+
 ## OTHER STUFF I WOULD ADD IF I CAME BACK TO IT
 - Probably better UI
 - the visualizer thing that i wrote about in past releases
 - video cabability
+- fix the lyrical mode bugs
 
+## Extras
+- this genuinely started off as me simply learning QT but i eventually grew to love it with all my heart
+- some parts can be a little buggy and some parts aren't polished in a way I wanted
+- I will come back to it but i have other projects I wanna work on and I am too busy but i am not abandoning it.
