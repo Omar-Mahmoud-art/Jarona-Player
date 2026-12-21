@@ -61,6 +61,12 @@ pyinstaller --onefile --name "JaronaPlayer" --icon=JARONA.ico --add-data "lyrica
 - video cabability
 - fix the lyrical mode bugs
 
+## AI DISCLOSURE
+- I used AI to understand how some QT commands work
+- I also used AI for the resource_path helper
+- I didn't use (or at least lazily use) ctrl + c and ctrl + v when it came to using AI to learn
+- I lessened on using AI around day 3 after I got used to how QT worked
+
 ## Extras
 - this genuinely started off as me simply learning QT but i eventually grew to love it with all my heart
 - some parts can be a little buggy and some parts aren't polished in a way I wanted
