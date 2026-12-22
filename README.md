@@ -14,6 +14,8 @@ A simple music player project I made mostly to learn QT
 7. shuffling
 8. Drag and drop audio into it
 9. The ability to play audio as a default audio player
+10. **TART SUGGESTION** - Download playlists
+11. **TART SUGGESTION** - Loop a specific part of a song
 ## How to set it up
 - Download the demo in releases
 - open JaronaPlayer.exe
@@ -37,9 +39,9 @@ A simple music player project I made mostly to learn QT
 
 ## If you wanna build it form scratch
 - You must have [python](https://www.python.org/downloads/) installed (idk if a specific version is required but i built it with python 3.15.2)
-- You also should install pyqt6 and yt-dlp
+- You also should install pyqt6, ytdlp and superqt
 ```
-pip install PyQt6 yt-dlp
+pip install PyQt6 yt-dlp superqt
 ```
 - You should also install ffmpeg (the exe packages it but since you are building from source then you have to install it)
 ```
@@ -52,7 +54,7 @@ pip install pyinstaller
 ```
 - Build with this command:
 ```
-pyinstaller --onefile --name "JaronaPlayer" --icon=JARONA.ico --add-data "lyrical.ui;." --add-data "LYRICS.ui;." --add-data "OPEN.ui;." --add-data "JARONA.png;." --add-binary "ffmpeg.exe;." --add-binary "ffprobe.exe;." --collect-all yt_dlp jarona.py            
+pyinstaller --noconsole --onefile --name "JaronaPlayer" --icon=JARONA.ico --add-data "lyrical.ui;." --add-data "LYRICS.ui;." --add-data "OPEN.ui;." --add-data "JARONA.png;." --add-binary "ffmpeg.exe;." --add-binary "ffprobe.exe;." --collect-all yt_dlp --collect-submodules superqt --hidden-import superqt jarona.py 
 ```
 
 ## OTHER STUFF I WOULD ADD IF I CAME BACK TO IT
