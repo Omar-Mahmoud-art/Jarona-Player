@@ -48,13 +48,14 @@ pip install PyQt6 yt-dlp superqt
 winget install Gyan.FFmpeg
 ```
 - Copy ffmpeg.exe and ffprobe.exe from its directory to the code directory
+- Also install [deno's](https://github.com/denoland/deno) js runtime and copy deno.exe into the directory
 - Install pyinstaller
 ```
 pip install pyinstaller
 ```
 - Build with this command:
 ```
-pyinstaller --noconsole --onefile --name "JaronaPlayer" --icon=JARONA.ico --add-data "lyrical.ui;." --add-data "LYRICS.ui;." --add-data "OPEN.ui;." --add-data "JARONA.png;." --add-binary "ffmpeg.exe;." --add-binary "ffprobe.exe;." --collect-all yt_dlp --collect-submodules superqt --hidden-import superqt jarona.py 
+PyInstaller --noconsole --onefile --name "JaronaPlayer" --icon=JARONA.ico --add-data "lyrical.ui;." --add-data "LYRICS.ui;." --add-data "OPEN.ui;." --add-data "JARONA.png;." --add-binary "ffmpeg.exe;." --add-binary "ffprobe.exe;." --add-binary "deno.exe;." --collect-all yt_dlp --collect-all yt_dlp_ejs --collect-all superqt --collect-data PyQt6 --hidden-import PyQt6.QtMultimedia --hidden-import PyQt6.QtOpenGLWidgets --hidden-import certifi jarona.py
 ```
 
 ## OTHER STUFF I WOULD ADD IF I CAME BACK TO IT
