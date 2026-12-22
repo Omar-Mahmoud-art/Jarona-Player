@@ -6,6 +6,7 @@ import re
 import yt_dlp
 import urllib.request
 import html as htmllib
+from superqt import QRangeSlider
 from pathlib import Path
 from PyQt6 import uic
 from PyQt6.QtGui import QPixmap, QStandardItem, QStandardItemModel, QPainter, QColor, QIcon
@@ -100,6 +101,7 @@ class scan(QThread):
 
 class download_media(QThread): # qthreads are actually hella fun to use
     ydl = pyqtSignal(dict)
+    songs = pyqtSignal(list) # for playlists (tart wanted that)
     prog = pyqtSignal(str) # i felt like it takes WAY TOO LONG to download (so there is absolutely zero difference between "silently failing" and actually working) so i added this
     prcnt = pyqtSignal(int)
     ERRO = pyqtSignal(str) # this is actually useless bro :sob:
@@ -121,9 +123,12 @@ class download_media(QThread): # qthreads are actually hella fun to use
                                    "writethumbnail": True,
                                    "writesubtitles": True,
                                    "writeautomaticsub": True,
+                                   "noplaylist": True,
+                                   "ignoreerrors": True,
                                    "paths": {"home": self.dir},
                                    "outtmpl": "%(title)s.%(ext)s",
                                    "subtitleslangs": ["en"],
+                                   "js_runtimes": {"deno": {"path": resource_path("deno.exe")}},
                                    "quiet": True,
                                    "ffmpeg_location": resource_path("."),
                                    "postprocessors":[
@@ -136,27 +141,21 @@ class download_media(QThread): # qthreads are actually hella fun to use
                 self.prog.emit("Trying to get data")
                 info = YT.extract_info(self.url, self.DOWN)
 
-                if info:
-                    try:
-                        self.prog.emit("Getting captions")
-                        l =  info["requested_subtitles"]
-                        for lyr in l.values():
-                            lyrics = urllib.request.urlopen(lyr["url"]).read().decode("utf-8")
-                            if lyrics:
-                                info["LYRICS"] = lyrics
-                    except:
-                        self.ERRO.emit("Couldn't download Lyrics")
-                    try:
-                        self.prog.emit("Getting cover art")
-                        img = urllib.request.urlopen(info["thumbnail"]).read()
-                        if img:
-                            info["IMAGE"] = img
-                    except:
-                        self.ERRO.emit("Couldn't get cover art")
-                    if not self.DOWN:
-                        self.ydl.emit(info)
-                if self.DOWN:
-                    self.song_path.emit(info["requested_downloads"][0]["filepath"])
+                if not info:
+                    self.ERRO.emit("Couldn't get anything from that link")
+                elif self.DOWN:
+                    entries = info["entries"] if "entries" in info else [info]
+                    paths = [e["requested_downloads"][0]["filepath"]
+                             for e in entries
+                             if e and e.get("requested_downloads")]
+                    if paths:
+                        self.songs.emit(paths)
+                    else:
+                        self.ERRO.emit("Nothing got downloaded")
+                elif "entries" in info:
+                    self.ERRO.emit("Use the download button for playlists")
+                else:
+                    self.ydl.emit(info)
         except (yt_dlp.utils.DownloadError, TypeError) as e:
             self.prog.emit("Failed to get video (incorrect url props)")
             self.ERRO.emit(str(e))
@@ -249,7 +248,7 @@ class OPENwindow(QMainWindow):
         self.SONGFOUND.setText("working on it")
         self.INF = download_media(self.TEXT.toPlainText(), down)
         self.INF.ydl.connect(self.dict_found)
-        self.INF.song_path.connect(self.file_downloaded)
+        self.INF.songs.connect(self.files_downloaded)
         self.INF.prog.connect(self.PROGRESS)
         self.INF.prcnt.connect(self.PRCNT)
         self.INF.ERRO.connect(self.ERRORFOUND)
@@ -276,22 +275,18 @@ class OPENwindow(QMainWindow):
                 self.parent().lyrics.clear()
                 self.parent().text.clear()
                 self.parent().load_lyrics_text(lyr)
-    def file_downloaded(self,path):
+    def files_downloaded(self, paths):
         self.BAR.hide()
-        self.parent().song_found(path)
-        self.parent().player.setSource(QUrl.fromLocalFile(path))
-        self.parent().player.play()
-        lyrical_file = next((Path(path).with_suffix(ext) for ext in [".en.vtt",".en.srt",".vtt",".srt",".webvtt"] if Path(path).with_suffix(ext).exists()), None)
-        if lyrical_file:
-            with open(lyrical_file, "r", encoding="utf-8") as f:
-                raw = f.read().strip()
-                self.parent().load_lyrics_text(raw)
+        main = self.parent()
+        start = main.model.rowCount()
+        for path in paths:
+            main.song_found(path)
+        index = main.model.index(start, 0)
+        main.MUSIC.setCurrentIndex(index)
+        main.playlist_clicked(index)
 
-        QMessageBox.information(
-            self,
-            "file downloaded",
-            "file downloaded at " + path
-        )
+        self.SONGFOUND.setText("done")
+        QMessageBox.information(self, "download finished", f"{len(paths)} song/playlist saved to {self.INF.dir}")
         
     def ERRORFOUND(self, err):
         QMessageBox.information(
@@ -325,6 +320,7 @@ class MainWindow(QMainWindow):
         self.lyrics = []
         self.atEND = True
         self.loop_ = False
+        self.loop_part = False
         self.last_moved = 0
         self.setAcceptDrops(True)
         self.O.clicked.connect(self.OPEN)
@@ -354,6 +350,15 @@ class MainWindow(QMainWindow):
         self.R.clicked.connect(self.FRONT)
         self.LOOP.toggled.connect(self.LOOPTOGGLE)
         self.player = QMediaPlayer()
+        self.AB = QRangeSlider(Qt.Orientation.Horizontal, self.Progress.parentWidget())
+        g = self.Progress.geometry()
+        self.AB.setGeometry(g.x(), g.y() + g.height(), g.width(), 20)
+        self.AB.valuesChanged.connect(self.VALUECHANGED)
+        self.AB.hide()
+        self.LoopPart.hide()
+        self.LoopPart.toggled.connect(self.LOOPPART)
+        self.end_2.hide()
+        self.current_2.hide()
         self.audio_output = QAudioOutput()
         self.player.setAudioOutput(self.audio_output)
         self.audio_output.setVolume(0.8)
@@ -462,6 +467,10 @@ class MainWindow(QMainWindow):
     def pos(self,pos):
         if self.player.isPlaying():
             self.current.setText(ms_to_time(pos))
+            if self.loop_ and self.loop_part:
+                s, e = self.AB.value()
+                if pos >= e:
+                    self.player.setPosition(s)
             if not self.Progress.isSliderDown():
                 self.Progress.setValue(pos)
             for lines in self.lyrics:
@@ -488,6 +497,10 @@ class MainWindow(QMainWindow):
         
     def dur(self,dur):
         self.Progress.setRange(0, dur)
+        self.AB.setRange(0, dur)
+        self.AB.setValue((0, dur))
+        self.end_2.setText(ms_to_time(dur))
+        self.current_2.setText(ms_to_time(0)) # yes i am too lazy to right 00:00 (i just did i am such an idiot lol)
         self.end.setText(ms_to_time(dur))
     def seek(self,pos):
         self.player.setPosition(pos)
@@ -681,6 +694,10 @@ class MainWindow(QMainWindow):
             self.player.stop()
     def LOOPTOGGLE(self, crnt):
         self.loop_ = crnt
+        self.LoopPart.setVisible(crnt)
+        self.AB.setVisible(crnt and self.loop_part)
+        self.end_2.setVisible(crnt and self.loop_part)
+        self.current_2.setVisible(crnt and self.loop_part)
     def DONE(self, status):
         if status == QMediaPlayer.MediaStatus.EndOfMedia:
             if self.loop_:
@@ -749,6 +766,29 @@ class MainWindow(QMainWindow):
     def LYRICAL(self):
         self.LYRIC = LYRICSwindow(self)
         self.LYRIC.show()
+    def LOOPPART(self, crnt):
+        self.loop_part = crnt
+        self.AB.setVisible(crnt)
+        self.end_2.setVisible(crnt)
+        self.current_2.setVisible(crnt)
+    def VALUECHANGED(self,val):
+        s, e = val
+        current_2_pos = QStyle.sliderPositionFromValue(
+            int(self.AB.minimum()),
+            int(self.AB.maximum()),
+            s,
+            int(self.AB.width())
+        )
+        end_2_pos = QStyle.sliderPositionFromValue(
+            int(self.AB.minimum()),
+            int(self.AB.maximum()),
+            e,
+            int(self.AB.width())
+        )
+        self.current_2.move(current_2_pos + 5, self.current_2.y())
+        self.current_2.setText(ms_to_time(s))
+        self.end_2.move(end_2_pos - 5, self.end_2.y())
+        self.end_2.setText(ms_to_time(e))
 #    def _poll_media_keys(self):
 #        if self._user32.GetAsyncKeyState(VK_MEDIA_PLAY_PAUSE) & 0x0001:
 #            self.STARTSTOP()
