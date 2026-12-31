@@ -335,13 +335,15 @@ class MainWindow(QMainWindow):
         self.rescan.clicked.connect(self.scan)
         self.LYRICALMODE.clicked.connect(self.LYRICAL)
         self.model = QStandardItemModel()
+        self.lmodel = QStandardItemModel()
+        self.Lyricslist.setModel(self.lmodel)
+        self.Lyricslist.clicked.connect(self.LYRICSSELECTED)
         self.MUSIC.setModel(self.model)
         self.MUSIC.clicked.connect(self.playlist_clicked)
         if self.PLAYLIST.exists():
             with self.PLAYLIST.open("r", encoding="utf-8") as f:
                 self.playlists = json.load(f)
         self.LOAD_2.clicked.connect(self.LOADPLAYLISTS)
-        self.text.verticalScrollBar().valueChanged.connect(self.slide)
         self.IMAGE.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.IMAGE.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.scene = QGraphicsScene(self)
@@ -393,7 +395,7 @@ class MainWindow(QMainWindow):
     def load_lyrics_text(self, raw_text: str):
         content = []
         self.lyrics.clear()
-        self.text.clear()
+        self.lmodel.clear()
     
         if raw_text.startswith("WEBVTT"):
             parts = raw_text.split("\n\n", 1)
@@ -423,12 +425,17 @@ class MainWindow(QMainWindow):
 
         lyric = ""
         for i in content:
-            lyric += (i[1] + "\n")
+            lyric = i[1].replace("&gt;",">").replace("&lt;","<").replace("&amp;","&").replace("[music]","")
             self.lyrics.append([
                 i[0],
-                lyric.replace("&gt;",">").replace("&lt;","<").replace("&amp;","&").replace("[music]",""),
-                i[2],   # word timings (or None)
+                lyric,
+                i[2],
             ])
+            item = QStandardItem(lyric)
+            item.setEditable(False)
+            item.setData(i[0], Qt.ItemDataRole.UserRole)
+            self.lmodel.appendRow([item])
+
 
 
     def scan(self):
@@ -473,27 +480,18 @@ class MainWindow(QMainWindow):
                     self.player.setPosition(s)
             if not self.Progress.isSliderDown():
                 self.Progress.setValue(pos)
-            for lines in self.lyrics:
-                duration = lines[0]
-                text = lines[1]
-                starttimestr, endtimestr = duration.split(" --> ")
-                starttime = time_to_ms(starttimestr)
-                endtime = time_to_ms(endtimestr)
-                if pos < starttime or pos > endtime:
-                    continue
-                else:
-                    if self.text.toPlainText() != text:
-                        self.text.setText(text)
-                    if self.atEND:
-                        scrollbar = self.text.verticalScrollBar()
-                        scrollbar.setValue(scrollbar.maximum())
+            current = None
+            for row, (timing, *_) in enumerate(self.lyrics):
+                start, end = timing.split(" --> ")
+                if time_to_ms(start) <= pos <= time_to_ms(end):
+                    current = row
 
-    def slide(self):
-        scrollbar = self.text.verticalScrollBar()
-        if scrollbar.value() == scrollbar.maximum():
-            self.atEND = True
-        else:
-            self.atEND = False
+            if current is not None:
+                index = self.lmodel.index(current, 0)
+                if index != self.Lyricslist.currentIndex():
+                    self.Lyricslist.setCurrentIndex(index)
+                    self.Lyricslist.scrollTo(index, QListView.ScrollHint.PositionAtCenter)
+                
         
     def dur(self,dur):
         self.Progress.setRange(0, dur)
@@ -789,6 +787,9 @@ class MainWindow(QMainWindow):
         self.current_2.setText(ms_to_time(s))
         self.end_2.move(end_2_pos - 5, self.end_2.y())
         self.end_2.setText(ms_to_time(e))
+    def LYRICSSELECTED(self, item):
+        s, _ = item.data(Qt.ItemDataRole.UserRole).split("-->")
+        self.player.setPosition(time_to_ms(s))
 #    def _poll_media_keys(self):
 #        if self._user32.GetAsyncKeyState(VK_MEDIA_PLAY_PAUSE) & 0x0001:
 #            self.STARTSTOP()
