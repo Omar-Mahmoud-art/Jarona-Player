@@ -6,10 +6,16 @@ A simple music player project I made mostly to learn QT
 1. A ui made with **QT designer** (it is hella good idk why people don't use it)
 2. the ability to play music and even upload lyrics
 3. the ability to download music from youtube and soundcloud and probably way more *(haven't tested)*
-![Screenshot-2026-12-21-002707.png](https://i.postimg.cc/d0Y9qfW1/Screenshot-2026-12-21-002707.png)
+
+![Screenshot-2026-12-21-002707.png](https://i.postimg.cc/qtdL69pK/Screenshot-2026-12-31-092546.png)
+
 4. Auto lyrics selection and lyrical mode (which i am proud of)
 5. Simple to use UI
-![Screenshot-2026-12-21-002757.png](https://i.postimg.cc/wjdNJmhd/Screenshot-2026-12-21-002757.png)
+
+![Screenshot-2026-12-21-002757.png](https://i.postimg.cc/jWrXnGRP/Screenshot-2026-12-31-092727.png)
+
+-# image of lyrical mode (top right)
+
 6. Playlists and saving playlists
 7. shuffling
 8. Drag and drop audio into it
