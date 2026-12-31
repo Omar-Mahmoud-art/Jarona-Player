@@ -7,12 +7,12 @@ A simple music player project I made mostly to learn QT
 2. the ability to play music and even upload lyrics
 3. the ability to download music from youtube and soundcloud and probably way more *(haven't tested)*
 
-![Screenshot-2026-12-21-002707.png](https://i.postimg.cc/qtdL69pK/Screenshot-2026-12-31-092546.png)
+![Screenshot-2026-12-21-002707.png](https://github.com/Omar-Mahmoud-art/Jarona-Player/blob/main/IMAGES/Screenshot%202026-12-31%20092546.png?raw=true)
 
 4. Auto lyrics selection and lyrical mode (which i am proud of)
 5. Simple to use UI
 
-![Screenshot-2026-12-21-002757.png](https://i.postimg.cc/jWrXnGRP/Screenshot-2026-12-31-092727.png)
+![Screenshot-2026-12-21-002757.png](https://github.com/Omar-Mahmoud-art/Jarona-Player/blob/main/IMAGES/Screenshot%202026-12-31%20092727.png?raw=true)
 
 -# image of lyrical mode (top right)
 
